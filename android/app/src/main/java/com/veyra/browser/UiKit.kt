@@ -166,6 +166,35 @@ fun Context.neu(
     return view
 }
 
+/**
+ * Flat (shadowless) tokens for transient chrome: menus, popovers and the tab switcher. Raised
+ * neumorphic shadows are reserved for page cards; they cannot be used inside windows that clip
+ * to their own bounds (PopupWindow) and stacked shadows make small controls look heavy.
+ */
+object Flat {
+    val surface: Int get() = ThemeMath.mix(Palette.BG, Palette.TEXT, if (Palette.LIGHT_THEME) 0.035f else 0.07f)
+    val hairline: Int get() = ThemeMath.mix(Palette.BG, Palette.ACCENT, if (Palette.LIGHT_THEME) 0.34f else 0.30f)
+    val pressed: Int get() = ThemeMath.mix(Palette.BG, Palette.ACCENT, if (Palette.LIGHT_THEME) 0.14f else 0.20f)
+}
+
+/** Flat rounded background with an optional hairline stroke and pressed tint. No elevation, no shadow. */
+fun Context.flat(view: View, radiusDp: Int, fill: Int, stroke: Int? = null, pressed: Int? = null): View {
+    fun shape(color: Int) = android.graphics.drawable.GradientDrawable().apply {
+        cornerRadius = dpf(radiusDp.toFloat())
+        setColor(color)
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+    view.background = if (pressed != null) StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), shape(pressed))
+        addState(intArrayOf(), shape(fill))
+    } else shape(fill)
+    if (pressed != null) {
+        view.isClickable = true
+        view.isFocusable = true
+    }
+    return view
+}
+
 /** Stroke icon drawn from 24x24 SVG path data (same geometry as the mockup icons). */
 class IconDrawable(
     paths: List<String>,

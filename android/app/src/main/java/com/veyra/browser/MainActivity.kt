@@ -757,7 +757,6 @@ class MainActivity : AppCompatActivity() {
         val nav = row().apply {
             gravity = Gravity.CENTER
             setPadding(dp(8), 0, dp(8), 0)
-            elevation = dpf(6f)
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(translucent(accentSurface, 222), translucent(surface, 214), translucent(ThemeMath.mix(Palette.BG, Palette.ACCENT, 0.10f), 218))
@@ -805,8 +804,8 @@ class MainActivity : AppCompatActivity() {
         val outline = ThemeMath.mix(Palette.BG, Palette.ACCENT, if (Palette.LIGHT_THEME) 0.34f else 0.48f)
         val capsule = column().apply {
             setPadding(dp(10), dp(8), dp(10), dp(6))
-            elevation = dpf(8f)
-            // Keep webpage content subtly visible through the floating dock.
+            // Keep webpage content subtly visible through the floating dock. No elevation: a
+            // system shadow would show through the translucent fill as a grey smudge.
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(
@@ -3321,8 +3320,8 @@ class MainActivity : AppCompatActivity() {
             // Top Quick Action Pill Bar: Reload, Bookmark, Share, Desktop Site
             val quickRow = row().apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(6), dp(4), dp(6), dp(4))
-                neu(this, 18, Depth.FIELD, inset = true)
+                setPadding(dp(4), dp(2), dp(4), dp(2))
+                flat(this, 12, ThemeMath.mix(Palette.BG, Palette.TEXT, if (Palette.LIGHT_THEME) 0.0f else 0.03f))
             }
             fun quickAction(paths: List<String>, desc: String, active: Boolean = false, action: () -> Unit) {
                 val btn = FrameLayout(this).apply {
@@ -3332,7 +3331,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val iconView = icon(paths, if (active) Palette.ACCENT else Palette.TEXT, 20)
                 btn.addView(iconView, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
-                quickRow.addView(btn, lp(0, dp(38), 1f))
+                quickRow.addView(btn, lp(0, dp(36), 1f))
             }
 
             // 1. Reload
@@ -3372,17 +3371,17 @@ class MainActivity : AppCompatActivity() {
                 toggleDesktop()
             }
 
-            sheet.addView(quickRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
-                bottomMargin = dp(10)
+            sheet.addView(quickRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply {
+                bottomMargin = dp(4)
             })
 
             // Clean, minimal list rows
             fun menuItem(paths: List<String>, title: String, subtitle: String? = null, action: () -> Unit) {
                 val itemRow = row().apply {
-                    setPadding(dp(12), dp(8), dp(12), dp(8))
-                    minimumHeight = dp(42)
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    minimumHeight = dp(40)
                     gravity = Gravity.CENTER_VERTICAL
-                    neu(this, 16, Depth.BUTTON, pressable = true)
+                    flat(this, 12, Color.TRANSPARENT, pressed = Flat.pressed)
                     setOnClickListener { popup.dismiss(); action() }
                 }
                 itemRow.addView(
@@ -3401,9 +3400,7 @@ class MainActivity : AppCompatActivity() {
                     })
                 }
                 itemRow.addView(textCol, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                sheet.addView(itemRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = dp(6)
-                })
+                sheet.addView(itemRow, matchWrap())
             }
 
             menuItem(Icons.SEARCH, "Find in page") { showFindSheet() }
@@ -3548,26 +3545,25 @@ class MainActivity : AppCompatActivity() {
     /** Compact right-side action drawer used by the browser's three-dot menu. */
     /** Compact, scrollable menu positioned against the three-dot toolbar action. */
     private fun showSideSheet(anchor: View, build: (LinearLayout, PopupWindow) -> Unit) {
+        // Flat surface: the popup window clips to its own bounds, so the old raised neumorphic card
+        // (shadow drawn outside the view) was cut off on three sides and showed hard edges.
         val sheet = column().apply {
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            neu(this, 22, Depth.CARD)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            flat(this, 16, Flat.surface, Flat.hairline)
             isClickable = true
         }
         val scroller = ScrollView(this).apply {
-            clipChildren = false
-            clipToPadding = false
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
-            setPadding(0, dp(4), 0, dp(4))
         }
         val screenWidth = resources.displayMetrics.widthPixels
         val menuWidth = minOf(
-            dp(276),
-            (screenWidth - systemInsetLeft - systemInsetRight - dp(24)).coerceAtLeast(dp(220))
+            dp(232),
+            (screenWidth - systemInsetLeft - systemInsetRight - dp(16)).coerceAtLeast(dp(200))
         )
-        val maxHeight = (resources.displayMetrics.heightPixels - systemInsetTop - systemInsetBottom - dp(24))
-            .coerceAtLeast(dp(220))
+        val maxHeight = (resources.displayMetrics.heightPixels - systemInsetTop - systemInsetBottom - dp(16))
+            .coerceAtLeast(dp(160))
         scroller.addView(sheet, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         // Let the popup measure to its content, bounded to the visible screen. The old full-height
         // Dialog dimmed and covered much of the webpage, making the menu look like a side drawer.
@@ -3575,11 +3571,11 @@ class MainActivity : AppCompatActivity() {
             View.MeasureSpec.makeMeasureSpec(menuWidth, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST)
         )
-        val menuHeight = scroller.measuredHeight.coerceIn(dp(180), maxHeight)
+        val menuHeight = scroller.measuredHeight.coerceIn(dp(48), maxHeight)
         val popup = PopupWindow(scroller, menuWidth, menuHeight, true).apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             isOutsideTouchable = true
-            elevation = dpf(14f)
+            elevation = 0f
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             setOnDismissListener { if (activePopup === this) activePopup = null }
@@ -3591,15 +3587,23 @@ class MainActivity : AppCompatActivity() {
             View.MeasureSpec.makeMeasureSpec(menuWidth, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST)
         )
-        val height = scroller.measuredHeight.coerceIn(dp(180), maxHeight)
+        val height = scroller.measuredHeight.coerceIn(dp(48), maxHeight)
         popup.height = height
         val position = IntArray(2)
         anchor.getLocationOnScreen(position)
-        val maxTop = (resources.displayMetrics.heightPixels - systemInsetBottom - height - dp(8))
-            .coerceAtLeast(systemInsetTop + dp(8))
-        val y = (position[1] + anchor.height - height)
-            .coerceIn(systemInsetTop + dp(8), maxTop)
-        popup.showAtLocation(root, Gravity.TOP or Gravity.END, systemInsetRight + dp(12), y)
+        val edge = dp(8)
+        val minTop = systemInsetTop + edge
+        val maxTop = (resources.displayMetrics.heightPixels - systemInsetBottom - height - edge).coerceAtLeast(minTop)
+        // Open above the anchor (the dock sits at the bottom) so the menu never covers its own button;
+        // fall back to below it when there is no room, then clamp inside the visible screen.
+        val above = position[1] - dp(6) - height
+        val preferred = if (above >= minTop) above else position[1] + anchor.height + dp(6)
+        val y = preferred.coerceIn(minTop, maxTop)
+        // Right-align with the anchor and clamp horizontally so the menu never leaves the screen.
+        val minLeft = systemInsetLeft + edge
+        val maxLeft = (screenWidth - systemInsetRight - menuWidth - edge).coerceAtLeast(minLeft)
+        val x = (position[0] + anchor.width - menuWidth).coerceIn(minLeft, maxLeft)
+        popup.showAtLocation(root, Gravity.TOP or Gravity.START, x, y)
     }
 
     private fun showSheet(build: (LinearLayout) -> Unit) = showSheet { sheet, _ -> build(sheet) }
