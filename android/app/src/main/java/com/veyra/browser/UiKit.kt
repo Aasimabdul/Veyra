@@ -272,6 +272,7 @@ object Icons {
     val FILE = listOf("M7 3h7l5 5v13H7z", "M14 3v5h5")
     val PAUSE = listOf("M9 6v12M15 6v12")
     val PLAY = listOf("M8 5l11 7-11 7z")
+    val DESKTOP = listOf("M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M9 20h6", "M12 16v4")
     val INFO = listOf("M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0", "M12 11v5", "M12 8h.01")
 }
 

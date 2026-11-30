@@ -1529,32 +1529,39 @@ class MainActivity : AppCompatActivity() {
         applySecureFlag()
     }
 
-    private fun showTabs() {
+    /**
+     * Minimal tab switcher: flat rows with a hairline (accent for the current tab), a small close
+     * icon and a flat segmented control. No raised shadows, so nothing clips inside the scroll view.
+     * [syncWithCurrent] selects the Normal/Private list that contains the current tab; the segment
+     * control and close buttons pass false so the user's explicit choice is kept.
+     */
+    private fun showTabs(syncWithCurrent: Boolean = true) {
+        if (syncWithCurrent) cur?.let { tabsShowPrivate = it.isPrivate }
         resetContent("tabs")
         val page = scrollPage()
         val shown = tabs.filter { it.isPrivate == tabsShowPrivate }
         val header = row().apply { minimumHeight = dp(48) }
         header.addView(label("Tabs", 22f, Palette.TEXT, 1), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(label("${tabs.size} open", 13f, Palette.MUTED))
+        header.addView(label("${shown.size} open", 13f, Palette.MUTED))
         page.addView(header, matchWrap())
 
-        // Normal / Private segmented control: inset track, raised active segment.
+        // Normal / Private segmented control: flat track, accent-tinted active segment.
         val segment = row().apply {
-            setPadding(dp(6), dp(6), dp(6), dp(6))
-            neu(this, 24, Depth.FIELD, inset = true)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            flat(this, 18, Flat.surface)
         }
         listOf(false to "Normal", true to "Private").forEach { (isPrivate, name) ->
             val active = tabsShowPrivate == isPrivate
-            val cell = label(name, 14f, if (active) Palette.ACCENT else Palette.MUTED, 1).apply {
+            val cell = label(name, 13f, if (active) Palette.ACCENT else Palette.MUTED, 1).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "$name tabs"
-                setOnClickListener { tabsShowPrivate = isPrivate; showTabs() }
-                if (active) neu(this, 18, Depth.WELL) else isClickable = true
+                setOnClickListener { tabsShowPrivate = isPrivate; showTabs(false) }
+                if (active) flat(this, 15, Flat.pressed) else flat(this, 15, Color.TRANSPARENT, pressed = Flat.surface)
             }
-            segment.addView(cell, lp(0, dp(40), 1f))
+            segment.addView(cell, lp(0, dp(34), 1f))
         }
-        page.addView(segment, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
-            topMargin = dp(18); bottomMargin = dp(22)
+        page.addView(segment, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply {
+            topMargin = dp(10); bottomMargin = dp(14)
         })
 
         if (shown.isEmpty()) {
@@ -1566,18 +1573,45 @@ class MainActivity : AppCompatActivity() {
             ))
         } else shown.forEach { tab ->
             val title = tab.title.ifBlank { if (tab.url.isBlank()) "New tab" else hostOf(tab.url) }
-            val close = iconButton(Icons.CLOSE, "Close ${title} tab", Palette.MUTED, 40, 14) {
-                closeTab(tab)
-                showTabs()
-            }
-            val leading = if (tab === cur) well(icon(Icons.TABS, Palette.ACCENT, 20)) else letterWell(title)
-            page.addView(
-                listRow(leading, title, hostOf(tab.url), close) {
+            val isCurrent = tab === cur
+            val item = row().apply {
+                setPadding(dp(12), 0, dp(4), 0)
+                minimumHeight = dp(56)
+                contentDescription = "Switch to $title"
+                flat(this, 16, Flat.surface,
+                    stroke = if (isCurrent) Palette.ACCENT else Flat.hairline, pressed = Flat.pressed)
+                setOnClickListener {
                     cur = tab
                     if (tab.url.isBlank()) showSearch("") else show("browse")
-                },
-                lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) }
-            )
+                }
+            }
+            item.addView(label(title.take(1).uppercase(), 15f, if (isCurrent) Palette.ACCENT else Palette.MUTED, 1).apply {
+                gravity = Gravity.CENTER
+            }, lp(dp(28), dp(28)))
+            val text = column().apply { setPadding(dp(12), 0, dp(8), 0) }
+            text.addView(label(title, 14f, Palette.TEXT, 1).apply {
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            if (tab.url.isNotBlank()) {
+                text.addView(label(hostOf(tab.url), 12f, Palette.MUTED).apply {
+                    maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(0, dp(2), 0, 0)
+                })
+            }
+            item.addView(text, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val close = FrameLayout(this).apply {
+                contentDescription = "Close $title tab"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    closeTab(tab)
+                    showTabs(false)
+                }
+                addView(icon(Icons.CLOSE, Palette.MUTED, 16), FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER))
+            }
+            item.addView(close, lp(dp(44), dp(44)))
+            page.addView(item,
+                lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         val add = LinearLayout(this).apply {
             gravity = Gravity.CENTER
@@ -1586,10 +1620,10 @@ class MainActivity : AppCompatActivity() {
                 if (tabsShowPrivate) requestPrivateTab()
                 else if (newTab(false) != null) showSearch("")
             }
-            neu(this, 28, Depth.BUTTON, pressable = true)
-            addView(icon(Icons.PLUS, Palette.ACCENT, 24))
+            flat(this, 22, Flat.surface, stroke = Flat.hairline, pressed = Flat.pressed)
+            addView(icon(Icons.PLUS, Palette.ACCENT, 22))
         }
-        page.addView(add, lp(dp(56), dp(56)).apply { gravity = Gravity.END; topMargin = dp(6) })
+        page.addView(add, lp(dp(48), dp(48)).apply { gravity = Gravity.END; topMargin = dp(6) })
         addMainNav("tabs")
     }
 
@@ -3367,7 +3401,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             // 4. Desktop site toggle
-            quickAction(Icons.TABS, if (tab?.desktop == true) "Mobile site" else "Desktop site", active = tab?.desktop == true) {
+            quickAction(Icons.DESKTOP, if (tab?.desktop == true) "Mobile site" else "Desktop site", active = tab?.desktop == true) {
                 toggleDesktop()
             }
 
